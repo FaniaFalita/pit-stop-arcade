@@ -41,7 +41,7 @@ pit-stop-arcade/
 ## 🚀 Cara Menjalankan Secara Lokal
 1. *Clone* atau unduh repository ini ke komputer Anda:
    ```bash
-   git clone https://github.com
+   https://github.com/FaniaFalita/pit-stop-arcade.git
    ```
 2. Buka folder `pit-stop-arcade`, lalu klik dua kali pada file **`index.html`** untuk membukanya langsung di browser (Chrome, Edge, atau Firefox).
 
