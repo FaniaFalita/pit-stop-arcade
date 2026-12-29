@@ -41,7 +41,7 @@ pit-stop-arcade/
 ## 🚀 Running Locally
 1. Clone this repository to your local machine:
    ```bash
-   git clone https://github.com/FaniaFalita/pit-stop-arcade.git
+   https://github.com/FaniaFalita/pit-stop-arcade.git
    ```
 2. Open the `pit-stop-arcade` folder and double-click **`index.html`** to launch it directly in any modern web browser (Chrome, Edge, or Firefox).
 
