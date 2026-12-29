@@ -1,49 +1,49 @@
 # 🏎️ Pit Stop Arcade
 
-**Pit Stop Arcade** adalah portal hiburan dan multimedia berbasis web yang menggabungkan berbagai mini-game interaktif, fitur kecerdasan buatan (*Vision AI & Text-to-Speech*), serta pemutar musik bergaya klasik dalam satu platform. Proyek ini dibuat sebagai gabungan tugas mata kuliah **Jaringan Cerdas Multimedia (Semester 7)**.
+**Pit Stop Arcade** is an interactive web-based arcade and multimedia portal featuring **6 mini-games**, artificial intelligence modules (**MobileNet Vision AI**), and a built-in retro radio/music player in a single platform. Created as a consolidated final project for the **Jaringan Cerdas Multimedia (Intelligent Multimedia Network) Course — Semester 7**.
 
-🔗 **Live Demo:** [Mainkan Pit Stop Arcade di Wasmer](https://pit-stop-arcade.wasmer.app/)
+🔗 **Live Demo:** [Play Pit Stop Arcade on Wasmer](https://pit-stop-arcade.wasmer.app/)
 
 ---
 
-## ✨ Fitur & Modul Utama
+## ✨ Key Features & Modules
 
-### 🎮 Koleksi Mini-Game Interaktif
-* **Chess (`catur.html`)** – Permainan catur klasik berbasis browser.
-* **Snake Neon Arcade (`snake_neon_arcade.html`)** – Game ular klasik dengan tampilan visual bergaya neon retro.
-* **Tetris (`tetris.html`)** – Permainan menyusun balok klasik yang responsif.
-* **Vision AI Game (`vision-ai.html`)** – Eksperimen game interaktif yang memanfaatkan deteksi visual/kamera berbasis AI.
+### 🎮 6 Interactive Mini-Games
+* **Classic Tetris (`tetris.html`)** – Stack blocks to clear lines, complete with a ghost piece preview, increasing speed levels, and keyboard/touch controls.
+* **Snake Neon (`snake_neon_arcade.html`)** – Classic snake game with retro neon visuals, audio effects, high-score tracking, and 4 speed levels.
+* **Chess (`catur.html`)** – Classic strategy chess game supporting 3 AI difficulty levels against the computer or 2-player local mode on one screen.
+* **Crossword Puzzle (`tts.html`)** – Dynamic 25×25 Indonesian crossword (*Teka-Teki Silang*) randomized on every new game, complete with clues and letter hints.
+* **Random Quiz (`latihan2.html`)** – 10 randomized multiple-choice trivia questions across various categories (requires internet connection).
+* **Vision AI (`vision-ai.html`)** – Interactive photo mission game powered by **MobileNet** in the browser to recognize uploaded objects in real time.
 
-### 🎵 Multimedia & Utilitas Cerdas
-* **WebAmp Music Player (`WebAmp.html`)** – Pemutar musik web bergaya Winamp klasik tempat pengguna bisa memasukkan dan memutar lagu-lagu favorit mereka sendiri sambil bermain game.
-* **Text-to-Speech (`tts.html`)** – Modul konversi teks menjadi suara langsung di browser.
-* **Interactive Multimedia Practice (`latihan2.html`)** – Modul latihan dasar pengolahan elemen multimedia web.
+### 🎵 Built-in Multimedia Player
+* **WebAmp Music & Radio Player (`WebAmp.html`)** – Classic Winamp-inspired web audio player allowing users to load and listen to their favorite music tracks while playing games.
 
-## 🛠️ Teknologi yang Digunakan
-* **HTML5 & Canvas** – Struktur halaman utama (`index.html`) dan area rendering game.
-* **CSS3** – Styling antarmuka bertema *arcade* dan tata letak responsif.
-* **JavaScript (ES6+)** – Logika permainan, pemrosesan audio WebAmp, Web Speech API (TTS), dan integrasi Vision AI.
-* **Wasmer** – Hosting & deployment aplikasi web.
+## 🛠️ Tech Stack
+* **HTML5 & Canvas** – Main portal structure (`index.html`) and game rendering areas.
+* **CSS3** – Arcade-themed styling, light/dark mode toggle, and responsive carousel layout.
+* **JavaScript (ES6+)** – Game mechanics, WebAmp audio processing, and browser-based AI integration (MobileNet).
+* **Wasmer** – Web application hosting and deployment.
 
-## 📁 Struktur Proyek
+## 📁 Project Structure
 ```text
 pit-stop-arcade/
-├── index.html               # Halaman utama portal arcade
-├── catur.html               # Modul game Catur
-├── snake_neon_arcade.html   # Modul game Snake Neon
-├── tetris.html              # Modul game Tetris
-├── vision-ai.html           # Modul game berbasis Vision AI
-├── WebAmp.html              # Pemutar musik kustom ala Winamp
-├── tts.html                 # Modul Text-to-Speech
-└── latihan2.html            # Modul latihan multimedia
+├── index.html               # Main arcade portal & game selector
+├── tetris.html              # Classic Tetris module
+├── snake_neon_arcade.html   # Snake Neon module
+├── catur.html               # Chess game module
+├── tts.html                 # Crossword Puzzle (Teka-Teki Silang) module
+├── latihan2.html            # Online Random Quiz module
+├── vision-ai.html           # MobileNet Vision AI photo game module
+└── WebAmp.html              # Winamp-style custom music & radio player
 ```
 
-## 🚀 Cara Menjalankan Secara Lokal
-1. *Clone* atau unduh repository ini ke komputer Anda:
+## 🚀 Running Locally
+1. Clone this repository to your local machine:
    ```bash
-   https://github.com/FaniaFalita/pit-stop-arcade.git
+   git clone https://github.com/FaniaFalita/pit-stop-arcade.git
    ```
-2. Buka folder `pit-stop-arcade`, lalu klik dua kali pada file **`index.html`** untuk membukanya langsung di browser (Chrome, Edge, atau Firefox).
+2. Open the `pit-stop-arcade` folder and double-click **`index.html`** to launch it directly in any modern web browser (Chrome, Edge, or Firefox).
 
 ---
-*Dibuat oleh [Fania Falita](https://github.com/FaniaFalita) — Tugas Akhir Mata Kuliah Jaringan Cerdas Multimedia.*
+*Designed and developed by [Fania Falita](https://github.com/FaniaFalita) — Final Project for the Jaringan Cerdas Multimedia (Intelligent Multimedia Network) Course.*
