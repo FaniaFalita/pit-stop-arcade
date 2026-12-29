@@ -46,4 +46,4 @@ pit-stop-arcade/
 2. Open the `pit-stop-arcade` folder and double-click **`index.html`** to launch it directly in any modern web browser (Chrome, Edge, or Firefox).
 
 ---
-*Designed and developed by [Fania Falita](https://github.com/FaniaFalita) — Final Project for the Jaringan Cerdas Multimedia (Intelligent Multimedia Network) Course.*
+*Designed and developed by [Efania Falita Miyarhadi](https://github.com/FaniaFalita) — Final Project for the Jaringan Cerdas Multimedia (Intelligent Multimedia Network) Course.*
