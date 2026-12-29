@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Stop Arcade</title>
+<meta name="description" content="Kumpulan mini game web: Tetris, Snake, Catur, TTS, Quiz, dan Vision AI.">
+<script>
+  // Terapkan tema sebelum render supaya tidak berkedip
+  (function () {
+    try {
+      var t = localStorage.getItem('psa-theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+  })();
+</script>
+<style>
+  :root, :root[data-theme="dark"] {
+    --bg: #0b0f10;
+    --card-ring: #28343a;
+    --line: #28343a;
+    --fg: #e8edef;
+    --mute: #9aa7ad;
+    --silver: #c5cdd1;
+    --teal: #00d2be;
+    --btn-bg: #151c1e;
+    --shadow: 0 22px 36px -6px rgba(0, 0, 0, .8), 0 8px 14px rgba(0, 0, 0, .5);
+    --shadow-soft: 0 6px 14px rgba(0, 0, 0, .35);
+  }
+  :root[data-theme="light"] {
+    --bg: #eef1f2;
+    --card-ring: #cfd7da;
+    --line: #cfd7da;
+    --fg: #101517;
+    --mute: #55646b;
+    --silver: #6b7a81;
+    --teal: #00877a;
+    --btn-bg: #ffffff;
+    --shadow: 0 22px 34px -6px rgba(16, 21, 23, .42), 0 8px 14px rgba(16, 21, 23, .22);
+    --shadow-soft: 0 5px 12px rgba(16, 21, 23, .16);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5; min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column;
+    transition: background .25s ease, color .25s ease;
+    overflow-x: hidden;
+  }
+  :focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 8px; }
+
+  .stripe { height: 4px; background: linear-gradient(90deg, var(--teal) 0 33%, var(--silver) 33% 66%, var(--fg) 66% 100%); }
+
+  header.top {
+    max-width: 1040px; width: 100%; margin: 0 auto; padding: 18px 20px 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; letter-spacing: .14em; font-size: .8rem; text-transform: uppercase; color: var(--silver);
+  }
+  .brand i { width: 10px; height: 10px; background: var(--teal); transform: skewX(-20deg); display: inline-block; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--btn-bg); color: var(--fg);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px 7px 10px; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+    transition: border-color .2s;
+  }
+  .toggle:hover { border-color: var(--teal); }
+  .toggle .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--fg); box-shadow: inset -5px -3px 0 0 var(--bg); }
+  :root[data-theme="light"] .toggle .dot { background: var(--teal); box-shadow: none; }
+
+  main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 12px 8px; text-align: center; min-height: 0; }
+
+  .head { padding: clamp(8px, 3vh, 30px) 8px 0; }
+  .eyebrow { margin: 0 0 8px; color: var(--teal); font-weight: 700; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(1.5rem, min(5.4vw, 6vh), 3rem); line-height: 1.12; letter-spacing: -.02em; font-weight: 500; }
+  h1 em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; color: var(--teal); }
+
+  /* ===== Carousel 2D ===== */
+  .stage {
+    position: relative; width: 100vw; margin-left: calc(50% - 50vw); overflow: hidden;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    cursor: grab; flex: 1; min-height: 320px;
+  }
+  .stage.dragging { cursor: grabbing; }
+
+  .game {
+    position: absolute; left: 50%; top: 50%;
+    width: var(--cw); height: calc(var(--cw) * 1.42);
+    border-radius: 22px; overflow: hidden; color: #fff; text-align: left; text-decoration: none;
+    box-shadow: var(--shadow-soft); border: 1px solid var(--card-ring);
+    transition: transform .38s cubic-bezier(.22,.8,.3,1), opacity .3s ease, box-shadow .3s ease, border-color .3s ease;
+    will-change: transform;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: calc(var(--cw) * .07);
+  }
+  .stage.dragging .game { transition: none; }
+  .game.active { box-shadow: var(--shadow); border-color: var(--teal); }
+  .game::after { /* peredup kartu samping */
+    content: ""; position: absolute; inset: 0; background: rgba(0,0,0,var(--dim, 0));
+    pointer-events: none; transition: background .3s ease; border-radius: inherit;
+  }
+  .game .art {
+    position: absolute; left: 0; right: 0; top: 0; height: 58%;
+    display: grid; place-items: center; font-size: calc(var(--cw) * .36);
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,.35));
+  }
+  .game .scrim { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 38%, rgba(5,10,11,.88) 78%); }
+  .game > *:not(.art):not(.scrim) { position: relative; z-index: 1; }
+  .game h2 { margin: 0 0 6px; font-size: calc(var(--cw) * .082); letter-spacing: -.01em; }
+  .game p { margin: 0 0 10px; font-size: calc(var(--cw) * .048); line-height: 1.4; color: rgba(255,255,255,.82); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chips span {
+    font-size: calc(var(--cw) * .04); font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.18);
+  }
+  .play {
+    display: block; text-align: center; text-decoration: none; font-weight: 700;
+    font-size: calc(var(--cw) * .055); padding: calc(var(--cw) * .04) 0;
+    background: #fff; color: #0b0f10; border-radius: 999px;
+    transition: background .15s, color .15s;
+  }
+  .game.active .play:hover { background: var(--teal); color: #04201c; }
+
+  /* gradient tiap game, tetap dalam palet hitam / perak / toska */
+  .g1 { background: linear-gradient(160deg, #00d2be 0%, #07574f 48%, #0b0f10 100%); }
+  .g2 { background: linear-gradient(160deg, #0f2a27 0%, #0b0f10 55%, #00a596 130%); }
+  .g3 { background: linear-gradient(160deg, #dfe6ea 0%, #6e7d84 45%, #0b0f10 100%); }
+  .g4 { background: linear-gradient(160deg, #00d2be 0%, #5b6a71 55%, #0b0f10 100%); }
+  .g5 { background: linear-gradient(160deg, #aeb9bf 0%, #1c2a2d 55%, #0b0f10 100%); }
+  .g6 { background: linear-gradient(160deg, #0b0f10 0%, #0a6f65 60%, #00d2be 130%); }
+
+  /* ===== Kontrol bawah ===== */
+  .controls { display: flex; align-items: center; justify-content: center; gap: 22px; }
+  .arrow {
+    width: 46px; height: 46px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+    background: transparent; color: var(--fg); border: 2px solid var(--fg);
+    font-size: 1.2rem; line-height: 1;
+    transition: transform .15s, border-color .15s, color .15s, opacity .15s;
+  }
+  .arrow:hover:not(:disabled) { transform: scale(1.08); border-color: var(--teal); color: var(--teal); }
+  .arrow:disabled { opacity: .3; cursor: default; border-color: var(--silver); }
+  .counter { min-width: 150px; font-weight: 700; }
+  .counter small { display: block; color: var(--mute); font-weight: 500; font-size: .8rem; }
+
+  .dots { display: flex; justify-content: center; gap: 8px; margin: 10px 0 2px; }
+  .dots button {
+    width: 9px; height: 9px; padding: 0; border-radius: 999px; border: 0; cursor: pointer;
+    background: var(--line); transition: width .25s, background .25s;
+  }
+  .dots button.on { width: 26px; background: var(--teal); }
+  .hint { color: var(--mute); font-size: .82rem; margin: 6px 0 0; }
+
+  footer {
+    max-width: 1040px; width: 100%; margin: 0 auto; padding: 10px 20px 14px;
+    border-top: 1px solid var(--line); color: var(--mute); font-size: .82rem;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  }
+
+  @media (max-height: 720px) { .eyebrow, .hint { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .game { transition: none; } }
+  @media (max-width: 520px) { .toggle span.t { display: none; } .toggle { padding: 7px 10px; } .head { padding-top: 24px; } }
+</style>
+</head>
+<body>
+  <div class="stripe"></div>
+
+  <header class="top">
+    <div class="brand"><i></i> Pit Stop Arcade: 6 Mini Game & Radio</div>
+    <button class="toggle" id="themeBtn" type="button" aria-label="Ganti mode terang atau gelap">
+      <span class="dot" aria-hidden="true"></span><span class="t" id="themeLabel">Mode</span>
+    </button>
+  </header>
+
+  <main>
+    <div class="head">
+      <p class="eyebrow">Kumpulan Mini Game</p>
+      <h1>Pilih <em>Game Favoritmu</em></h1>
+    </div>
+
+    <section class="stage" id="stage" aria-roledescription="carousel" aria-label="Daftar game">
+      <a class="game g1" href="tetris.html" data-name="Tetris Klasik">
+        <div class="art" aria-hidden="true">🧱</div><div class="scrim"></div>
+        <h2>Tetris Klasik</h2>
+        <p>Susun balok sampai satu baris penuh. Ada ghost piece dan level yang makin cepat.</p>
+        <div class="chips"><span>Arcade</span><span>Keyboard</span><span>Sentuh</span></div>
+        <span class="play">Main</span>
+      </a>
+      <a class="game g2" href="snake_neon_arcade.html" data-name="Snake Neon">
+        <div class="art" aria-hidden="true">🐍</div><div class="scrim"></div>
+        <h2>Snake Neon</h2>
+        <p>Makan sebanyak mungkin, hindari dinding dan ekor sendiri. Empat tingkat kecepatan.</p>
+        <div class="chips"><span>Arcade</span><span>Rekor</span><span>Audio</span></div>
+        <span class="play">Main</span>
+      </a>
+      <a class="game g3" href="catur.html" data-name="Catur">
+        <div class="art" aria-hidden="true">♞</div><div class="scrim"></div>
+        <h2>Catur</h2>
+        <p>Lawan komputer dengan tiga tingkat kesulitan, atau main berdua di satu layar.</p>
+        <div class="chips"><span>Strategi</span><span>vs Komputer</span><span>2 Pemain</span></div>
+        <span class="play">Main</span>
+      </a>
+      <a class="game g4" href="tts.html" data-name="Teka-Teki Silang">
+        <div class="art" aria-hidden="true">🔤</div><div class="scrim"></div>
+        <h2>Teka-Teki Silang</h2>
+        <p>TTS 25×25 yang diacak tiap game baru, lengkap dengan petunjuk dan bantuan huruf.</p>
+        <div class="chips"><span>Kata</span><span>Acak</span><span>Indonesia</span></div>
+        <span class="play">Main</span>
+      </a>
+      <a class="game g5" href="latihan2.html" data-name="Random Quiz">
+        <div class="art" aria-hidden="true">🧠</div><div class="scrim"></div>
+        <h2>Random Quiz</h2>
+        <p>Sepuluh soal pilihan ganda acak dari berbagai kategori. Perlu internet.</p>
+        <div class="chips"><span>Kuis</span><span>10 soal</span><span>Online</span></div>
+        <span class="play">Main</span>
+      </a>
+      <a class="game g6" href="vision-ai.html" data-name="Vision AI">
+        <div class="art" aria-hidden="true">📷</div><div class="scrim"></div>
+        <h2>Vision AI</h2>
+        <p>Unggah foto sesuai misi, lalu AI MobileNet menebak objeknya di browser.</p>
+        <div class="chips"><span>AI</span><span>Foto</span><span>Online</span></div>
+        <span class="play">Main</span>
+      </a>
+    </section>
+
+    <div class="controls">
+      <button class="arrow" id="prev" type="button" aria-label="Game sebelumnya">←</button>
+      <div class="counter" aria-live="polite"><span id="cname">Tetris Klasik</span><small id="cnum">1 / 6</small></div>
+      <button class="arrow" id="next" type="button" aria-label="Game berikutnya">→</button>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <p class="hint">Geser kartu, klik panah, atau pakai tombol ← → di keyboard.</p>
+  </main>
+
+  <footer>
+    <span>Efania Falita Miyarhadi - 2390343035</span>
+    <span>UAS - Jaringan Cerdas Multimedia - 15 Desember 2026</span>
+  </footer>
+
+<script>
+  /* ---------- Tema ---------- */
+  (function () {
+    var root = document.documentElement, btn = document.getElementById('themeBtn'), label = document.getElementById('themeLabel');
+    function paint() {
+      var t = root.getAttribute('data-theme');
+      label.textContent = t === 'dark' ? 'Mode gelap' : 'Mode terang';
+      btn.setAttribute('aria-pressed', t === 'dark');
+    }
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('psa-theme', next); } catch (e) {}
+      paint();
+    });
+    paint();
+  })();
+
+  /* ---------- Carousel 2D ---------- */
+  (function () {
+    var stage = document.getElementById('stage');
+    var cards = Array.prototype.slice.call(stage.querySelectorAll('.game'));
+    var N = cards.length, index = 0, step = 200;
+    var prev = document.getElementById('prev'), next = document.getElementById('next');
+    var cname = document.getElementById('cname'), cnum = document.getElementById('cnum');
+    var dotsBox = document.getElementById('dots');
+    var dots = cards.map(function (_, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;
+      b.addEventListener('click', function () { go(i); });
+      dotsBox.appendChild(b); return b;
+    });
+
+    function size() {
+      var W = stage.clientWidth, H = stage.clientHeight;
+      var ch = (H - 36) / 1.07;                       // tinggi kartu yang muat di layar
+      var cw = Math.min(340, W * 0.62, ch / 1.42);
+      cw = Math.max(170, cw);
+      step = cw + 24;
+      stage.style.setProperty('--cw', cw + 'px');
+    }
+
+    // pos = posisi pecahan saat ini (index dikurangi geseran drag)
+    function layout(pos) {
+      cards.forEach(function (c, i) {
+        var d = i - pos, a = Math.abs(d);
+        var s = 1 + 0.07 * Math.max(0, 1 - a);
+        var o = a > 4.5 ? 0 : 1;
+        c.style.transform = 'translate(-50%,-50%) translateX(' + (d * step) + 'px) scale(' + s + ')';
+        c.style.opacity = o;
+        c.style.zIndex = 100 - Math.round(a * 10);
+        c.style.setProperty('--dim', Math.min(.2, a * 0.2).toFixed(2));
+        c.style.pointerEvents = o === 0 ? 'none' : '';
+      });
+    }
+
+    function ui() {
+      cards.forEach(function (c, i) {
+        var on = i === index;
+        c.classList.toggle('active', on);
+        c.setAttribute('aria-current', on ? 'true' : 'false');
+        c.tabIndex = on ? 0 : -1;
+      });
+      dots.forEach(function (d, i) { d.classList.toggle('on', i === index); });
+      prev.disabled = index === 0; next.disabled = index === N - 1;
+      cname.textContent = cards[index].getAttribute('data-name');
+      cnum.textContent = (index + 1) + ' / ' + N;
+    }
+
+    function go(i) {
+      index = Math.max(0, Math.min(N - 1, i));
+      layout(index); ui();
+    }
+
+    prev.addEventListener('click', function () { go(index - 1); });
+    next.addEventListener('click', function () { go(index + 1); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') go(index - 1);
+      if (e.key === 'ArrowRight') go(index + 1);
+    });
+
+    /* geser dengan jari / mouse */
+    var sx = 0, dx = 0, down = false, moved = false, pid = null;
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      down = true; moved = false; sx = e.clientX; dx = 0; pid = e.pointerId;
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!down || e.pointerId !== pid) return;
+      dx = e.clientX - sx;
+      if (!moved && Math.abs(dx) > 8) {
+        moved = true; stage.classList.add('dragging');
+        try { stage.setPointerCapture(pid); } catch (err) {}
+      }
+      if (moved) {
+        var pos = index - dx / step;
+        layout(Math.max(-0.35, Math.min(N - 0.65, pos)));
+      }
+    });
+    function end(e) {
+      if (!down || (e && e.pointerId !== pid)) return;
+      down = false; stage.classList.remove('dragging');
+      if (moved) {
+        var t = Math.round(index - dx / step);
+        if (t === index && Math.abs(dx) > 40) t = index + (dx < 0 ? 1 : -1);
+        go(t);
+        setTimeout(function () { moved = false; }, 0);
+      }
+    }
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+
+    /* klik kartu samping -> jadikan tengah; kartu tengah -> buka game */
+    stage.addEventListener('click', function (e) {
+      var card = e.target.closest('.game');
+      if (moved) { e.preventDefault(); return; }
+      if (!card) return;
+      var i = cards.indexOf(card);
+      if (i !== index) { e.preventDefault(); go(i); }
+    });
+    stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+    window.addEventListener('resize', function () { size(); layout(index); });
+    size(); layout(index); ui();
+  })();
+</script>
+
+<style>
+    .header-actions-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        position: relative;
+        z-index: 9500;
+    }
+    .radio-header-btn {
+        background: rgba(0, 210, 190, 0.14);
+        color: #00d2be;
+        border: 1px solid rgba(0, 210, 190, 0.45);
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: all 0.2s ease;
+    }
+    .radio-header-btn:hover {
+        background: #00d2be;
+        color: #0b0e11;
+    }
+    /* OVERLAY GAME FULLSCREEN BERSIH */
+    .game-modal {
+        position: fixed;
+        inset: 0;
+        background: #0b0e11;
+        z-index: 9000;
+        display: none;
+    }
+    .game-modal.active {
+        display: block;
+    }
+    .game-modal iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+    }
+    /* SAAT GAME BUKA, TOMBOL RADIO TETAP MELAYANG DI POJOK KANAN ATAS */
+    body.in-game .header-actions-wrap {
+        position: fixed;
+        top: 16px;
+        right: 20px;
+        z-index: 9600;
+    }
+    body.in-game .header-actions-wrap > button:not(.radio-header-btn) {
+        display: none !important;
+    }
+    /* PANEL PIT STOP ARCADE RADIO */
+    #webamp-box {
+        position: fixed;
+        top: 64px;
+        right: 20px;
+        z-index: 99999;
+        width: 395px;
+        max-width: 94vw;
+        height: 540px;
+        max-height: 82vh;
+        background: #151a21;
+        border: 2px solid #00d2be;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+        display: none;
+    }
+    #webamp-box.open {
+        display: block;
+    }
+    #webamp-box iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+    }
+        /* KONTRAS TOMBOL RADIO AGAR SELALU JELAS */
+    .radio-header-btn {
+        background: #0b0e11 !important;
+        color: #00d2be !important;
+        border: 1.5px solid #00d2be !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .radio-header-btn:hover {
+        background: #00d2be !important;
+        color: #0b0e11 !important;
+    }
+
+    /* KHUSUS GAME TEKA-TEKI SILANG: TARUH DI SEBELAH KIRI TOMBOL "GAME BARU" */
+        /* KHUSUS GAME TEKA-TEKI SILANG: SEJAJAR & UKURAN IDENTIK DENGAN TOMBOL GAME BARU */
+    body.game-tts .header-actions-wrap {
+        position: fixed !important;
+        top: 10px !important;
+        right: 465px !important;
+        bottom: auto !important;
+        left: auto !important;
+        z-index: 9600 !important;
+    }
+    body.game-tts .radio-header-btn {
+        padding: 7px 14px !important;
+        border-radius: 8px !important;
+        font-size: 0.82rem !important;
+        line-height: 1.2 !important;
+    }
+</style>
+
+<div class="game-modal" id="game-modal">
+    <iframe id="game-frame" src=""></iframe>
+</div>
+
+<div id="webamp-box">
+    <iframe src="WebAmp.html" title="WebAmp Radio"></iframe>
+</div>
+
+<script>
+    // 1. Jika index.html ini terbuka di dalam iframe game (saat user klik "← Menu" di game), langsung perintahkan induk untuk menutup game
+    if (window.self !== window.top) {
+        window.top.postMessage('TUTUP_GAME', '*');
+    }
+    window.addEventListener('message', function(e) {
+        if (e.data === 'TUTUP_GAME') tutupGame();
+    });
+
+    // 2. Bersihkan sisa elemen lama
+    document.querySelectorAll('.radio-dock, #webamp-panel, #in-game-radio-btn').forEach(el => el.remove());
+
+    // 3. Buat HANYA SATU tombol Radio di sebelah kiri tombol Mode gelap
+    (function() {
+        if (window.self !== window.top) return; // Jangan buat tombol kalau sedang di dalam iframe
+        const buttons = Array.from(document.querySelectorAll('button'));
+        const themeBtn = buttons.find(b => /mode\s*(gelap|terang)/i.test(b.textContent));
+
+        const radioBtn = document.createElement('button');
+        radioBtn.type = 'button';
+        radioBtn.className = 'radio-header-btn';
+        radioBtn.innerHTML = '📻 <span class="radio-btn-label">Pit Stop Arcade Radio</span>';
+        radioBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleRadio();
+        });
+
+        if (themeBtn && themeBtn.parentNode) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'header-actions-wrap';
+            themeBtn.parentNode.insertBefore(wrapper, themeBtn);
+            wrapper.appendChild(radioBtn);
+            wrapper.appendChild(themeBtn);
+        }
+    })();
+
+    function toggleRadio() {
+        const box = document.getElementById('webamp-box');
+        const isOpen = box.classList.toggle('open');
+        document.querySelectorAll('.radio-btn-label').forEach(el => {
+            el.textContent = isOpen ? 'Tutup Radio' : 'Pit Stop Arcade Radio';
+        });
+    }
+
+    function bukaGame(url) {
+      document.body.classList.add('in-game');
+      if (url.toLowerCase().includes('tts')) {
+        document.body.classList.add('game-tts');
+      }
+        document.getElementById('game-frame').src = url;
+        document.getElementById('game-modal').classList.add('active');
+    }
+
+    function tutupGame() {
+        document.body.classList.remove('in-game', 'game-tts');
+        document.getElementById('game-modal').classList.remove('active');
+        document.getElementById('game-frame').src = '';
+    }
+
+    document.addEventListener('click', function(e) {
+        const anchor = e.target.closest('a[href$=".html"]');
+        if (anchor) {
+            const href = anchor.getAttribute('href');
+            if (href && href !== 'index.html' && href !== 'WebAmp.html') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                bukaGame(href);
+            }
+        }
+    }, true);
+</script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Teka-Teki Silang 25x25</title>
+  <style>
+    :root {
+      --accent: #27F4D2;
+      --bg: #071c1b;
+      --fg: #e9fffb;
+      --mut: #9bbdb7;
+      --cell: #123532;
+      --blk: #061412;
+      --ln: #23645b;
+      --hl: #164b43;
+      --sel: #27F4D2;
+      --bad: #ff737d;
+      --ok: #27F4D2;
+      --btn: #27F4D2;
+      --btnt: #06221e;
+      box-sizing: border-box;
+    }
+    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 18px; }
+    #top { max-width: 900px; margin: 0 auto 22px; text-align: center; }
+    h1 { font-size: 1.65rem; margin: 0 0 6px; color: var(--accent); letter-spacing: .2px; }
+    h2 { font-size: 1rem; margin: 0 0 6px; color: var(--accent); }
+    #st { color: var(--mut); font-size: .9rem; margin-bottom: 14px; }
+    #bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 9px; margin: 0 auto 12px; }
+    button { background: var(--btn); color: var(--btnt); border: 1px solid var(--accent); border-radius: 9px; padding: 10px 15px; font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
+    button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    #cur { max-width: 760px; min-height: 2.6em; display: flex; align-items: center; justify-content: center; margin: 0 auto; background: #103b35; color: var(--fg); border: 1px solid #1b7668; border-radius: 10px; padding: 11px 14px; font-size: .95rem; }
+    #gw { overflow: auto; max-width: 100%; max-height: 75vh; border: 1px solid var(--ln); border-radius: 8px; }
+    #g { display: grid; width: max-content; }
+    .c { width: var(--s); height: var(--s); position: relative; box-sizing: border-box; }
+    .f { background: var(--cell); border: 1px solid var(--ln); }
+    .f i { position: absolute; top: 0; left: 2px; font-size: 9px; font-style: normal; color: var(--mut); }
+    .f b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; }
+    .f.h { background: var(--hl); }
+    .f.s { background: var(--sel); color: #06221e; }
+    .f.s i { color: #06221e; }
+    .f.x b { color: var(--bad); }
+    #cl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 14px; }
+    ol { margin: 0; padding: 0; list-style: none; font-size: .88rem; }
+    li { padding: 4px 6px; border-radius: 6px; cursor: pointer; line-height: 1.35; }
+    li b { display: inline-block; min-width: 1.8em; }
+    li.on { background: var(--hl); outline: 1px solid var(--accent); }
+    li.d { color: var(--ok); }
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      h1 { font-size: 1.35rem; }
+      #bar { gap: 7px; }
+      button { padding: 9px 11px; font-size: .82rem; }
+    }
+    #k { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; }
+  
+    /* ===== Muat satu layar ===== */
+    html, body { height: 100%; }
+    body { box-sizing: border-box; }
+    body { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding: 10px 14px; }
+    #top { max-width: none; width: 100%; margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; text-align: left; }
+    #top h1 { font-size: 1.25rem; margin: 0; }
+    #st { margin: 0; font-size: .85rem; }
+    #bar { margin: 0 0 0 auto; gap: 7px; justify-content: flex-end; }
+    #top button { padding: 7px 12px; font-size: .82rem; }
+    #cur { flex: 1 1 100%; max-width: none; margin: 0; min-height: 0; padding: 7px 12px; font-size: .9rem; justify-content: flex-start; text-align: left; }
+    #main { flex: 1; min-height: 0; display: flex; gap: 14px; }
+    #gw { box-sizing: border-box; max-height: none; flex: none; }
+    .f b { font-size: calc(var(--s) * .5); }
+    .f i { font-size: max(7px, calc(var(--s) * .27)); }
+    #cl { flex: 1; min-width: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 0; }
+    #cl > div { display: flex; flex-direction: column; min-height: 0; }
+    #cl h2 { flex: none; }
+    #cl ol { overflow: auto; flex: 1; min-height: 0; font-size: .8rem; }
+    @media (max-width: 760px) {
+      #cl { display: none; }
+      #main { flex-direction: column; }
+      #top h1 { font-size: 1.1rem; }
+    }
+</style>
+</head>
+<body>
+  <header id="top">
+    <h1>Teka-Teki Silang 25x25</h1>
+    <div id="st"></div>
+    <div id="bar">
+      <button id="nb">Game Baru</button>
+      <button id="cb">Periksa</button>
+      <button id="hb">Bantu 1 Huruf</button>
+      <button id="rb">Tampilkan Jawaban</button>
+    </div>
+    <div id="cur">Ketuk kotak untuk mulai.</div>
+  </header>
+  <div id="main"><div id="gw"><div id="g"></div></div>
+  <div id="cl">
+    <div><h2>Mendarat</h2><ol id="ac"></ol></div>
+    <div><h2>Menurun</h2><ol id="dn"></ol></div>
+  </div>
+  </div>
+  <input id="k" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+
+  <script>
+    const B = `BUKU|Lembaran kertas berjilid untuk dibaca
+KUCING|Hewan peliharaan yang mengeong
+GARUDA|Lambang negara Indonesia
+MERAH|Warna bagian atas bendera
+PUTIH|Warna bagian bawah bendera
+JAKARTA|Kota tempat Monas berdiri
+MONAS|Tugu kebanggaan ibu kota
+BATIK|Kain bermotif warisan budaya
+ANGKLUNG|Alat musik bambu dari Jawa Barat
+GAMELAN|Perangkat musik tradisional Jawa
+RENDANG|Masakan daging khas Minangkabau
+SATE|Daging tusuk yang dibakar
+NASI|Makanan pokok dari beras
+TEMPE|Olahan kedelai hasil fermentasi
+TAHU|Olahan kedelai berwarna putih
+SAMBAL|Pelengkap pedas dari cabai
+CABAI|Buah penyebab rasa pedas
+BAWANG|Bumbu dapur yang bikin menangis
+GARAM|Bumbu rasa asin
+GULA|Pemanis dari tebu
+TEBU|Tanaman bahan gula
+KOPI|Minuman hitam pahit dari biji
+TEH|Minuman seduhan daun
+AIR|Cairan untuk diminum
+API|Panas dan menyala
+ANGIN|Udara yang bergerak
+HUJAN|Air yang jatuh dari awan
+AWAN|Gumpalan uap di langit
+PELANGI|Lengkung tujuh warna setelah hujan
+MATAHARI|Bintang pusat tata surya
+BULAN|Satelit alami Bumi
+BINTANG|Bersinar di langit malam
+BUMI|Planet tempat kita tinggal
+MARS|Planet merah
+SATURNUS|Planet bercincin
+GUNUNG|Daratan tinggi menjulang
+LAUT|Perairan asin yang luas
+SUNGAI|Aliran air tawar menuju laut
+DANAU|Perairan luas dikelilingi daratan
+PULAU|Daratan yang dikelilingi air
+HUTAN|Kawasan penuh pepohonan
+POHON|Tumbuhan berbatang besar
+BUNGA|Bagian tanaman yang indah dan wangi
+MAWAR|Bunga berduri lambang cinta
+MELATI|Bunga nasional berwarna putih
+KELAPA|Pohon yang buahnya berair manis
+PISANG|Buah kuning kesukaan monyet
+APEL|Buah yang jatuh menimpa Newton
+MANGGA|Buah tropis kuning berbiji besar
+JERUK|Buah asam kaya vitamin C
+DURIAN|Raja buah berduri
+SELATAN|Arah berlawanan dengan utara
+TIMUR|Arah matahari terbit
+BARAT|Arah matahari terbenam`.trim().split("\n").map(l => l.split("|"));
+
+    const N = 25, $ = id => document.getElementById(id);
+    let W, L, U, E = Array.from({length: N}, () => []), Nb, act, dir = 0, cur = {r: 0, c: 0}, chk = false;
+
+    const sh = a => {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.random() * (i + 1) | 0;
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    function can(g, w, r, c, d) {
+      const dr = d, dc = 1 - d, n = w.length, er = r + dr * n, ec = c + dc * n;
+      if (r < 0 || c < 0 || er > N || ec > N) return 0;
+      const out = (a, b) => a < 0 || b < 0 || a >= N || b >= N || g[a][b];
+      if (out(r - dr, c - dc) || out(er, ec)) return 0;
+      let x = 0;
+      for (let i = 0; i < n; i++) {
+        const a = r + dr * i, b = c + dc * i, k = g[a][b];
+        if (k) {
+          if (k.ch !== w[i] || (d ? k.v : k.h)) return 0;
+          x++;
+        } else {
+          if (out(a + dc, b + dr) || out(a - dc, b - dr)) return 0;
+        }
+      }
+      return x;
+    }
+
+    function put(g, w, r, c, d) {
+      for (let i = 0; i < w.length; i++) {
+        const a = r + d * i, b = c + (1 - d) * i;
+        const k = g[a][b] || (g[a][b] = {ch: w[i]});
+        if (d) k.v = 1; else k.h = 1;
+      }
+    }
+
+    function gen() {
+      let best = null;
+      for (let t = 0; t < 25; t++) {
+        const g = Array.from({length: N}, () => Array(N).fill(null)), ws = [];
+        const pool = sh([...B]), f = pool.find(p => p[0].length > 7) || pool[0];
+        const r0 = 12, c0 = (N - f[0].length) >> 1;
+        put(g, f[0], r0, c0, 0);
+        ws.push({w: f[0], cl: f[1], r: r0, c: c0, d: 0});
+        const used = new Set([f[0]]);
+        for (let p = 0; p < 3; p++) {
+          for (const [w, cl] of pool) {
+            if (used.has(w)) continue;
+            const cs = [];
+            for (let r = 0; r < N; r++) {
+              for (let c = 0; c < N; c++) {
+                const k = g[r][c];
+                if (!k) continue;
+                for (let i = 0; i < w.length; i++) {
+                  if (w[i] === k.ch) {
+                    if (k.h && !k.v) {
+                      const rr = r - i;
+                      if (can(g, w, rr, c, 1) > 0) cs.push([rr, c, 1]);
+                    }
+                    if (k.v && !k.h) {
+                      const cc = c - i;
+                      if (can(g, w, r, cc, 0) > 0) cs.push([r, cc, 0]);
+                    }
+                  }
+                }
+              }
+            }
+            if (cs.length > 0) {
+              const [z, c, d] = cs[Math.random() * cs.length | 0];
+              put(g, w, z, c, d);
+              ws.push({w, cl, r: z, c, d});
+              used.add(w);
+            }
+          }
+        }
+        if (!best || ws.length > best.length) best = ws;
+      }
+      return best;
+    }
+
+    // ukuran kotak menyesuaikan layar supaya seluruh TTS muat tanpa scroll halaman
+    function fitCells() {
+      const m = $("main"), gw = $("gw");
+      let s = 30;
+      if (window.innerWidth > 760) {
+        s = Math.max(14, Math.floor(Math.min((m.clientHeight - 2) / N, (m.clientWidth * 0.62) / N)));
+        gw.style.width = (s * N + 2) + "px";
+        gw.style.height = Math.min(s * N + 2, m.clientHeight) + "px";
+        gw.style.flex = "none";
+      } else {
+        gw.style.width = ""; gw.style.height = ""; gw.style.flex = "1";
+      }
+      document.documentElement.style.setProperty("--s", s + "px");
+    }
+
+    function build() {
+      W = gen();
+      W.sort((a, b) => a.r - b.r || a.c - b.c);
+      L = Array.from({length: N}, () => Array(N).fill(""));
+      U = L.map(r => r.slice());
+      Nb = Array.from({length: N}, () => Array(N).fill(0));
+      
+      let n = 1;
+      W.forEach(w => {
+        if (!Nb[w.r][w.c]) Nb[w.r][w.c] = n++;
+        w.n = Nb[w.r][w.c];
+        w.cells = Array.from({length: w.w.length}, (_, i) => {
+          const r = w.r + w.d * i, c = w.c + (1 - w.d) * i;
+          L[r][c] = w.w[i];
+          return [r, c];
+        });
+      });
+
+      const g = $("g");
+      g.innerHTML = "";
+      fitCells();
+      g.style.gridTemplateColumns = `repeat(${N}, var(--s))`;
+      E = Array.from({length: N}, () => Array(N).fill(null));
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = document.createElement("div");
+          cell.className = "c";
+
+          if (L[r][c]) {
+            cell.classList.add("f");
+            if (Nb[r][c]) {
+              const number = document.createElement("i");
+              number.textContent = Nb[r][c];
+              cell.appendChild(number);
+            }
+
+            const letter = document.createElement("b");
+            letter.textContent = U[r][c];
+            cell.appendChild(letter);
+
+            cell.addEventListener("click", () => choose(r, c));
+          } else {
+            cell.classList.add("blk");
+          }
+
+          g.appendChild(cell);
+          E[r][c] = cell;
+        }
+      }
+
+      renderClues();
+      act = null;
+      dir = 0;
+      chk = false;
+      updateStatus();
+      updateGrid();
+    }
+
+    function renderClues() {
+      const across = $("ac");
+      const down = $("dn");
+      across.innerHTML = "";
+      down.innerHTML = "";
+
+      W.forEach(w => {
+        const li = document.createElement("li");
+        const number = document.createElement("b");
+        number.textContent = w.n + ". ";
+        li.appendChild(number);
+        li.appendChild(document.createTextNode(w.cl));
+        li.addEventListener("click", () => {
+          dir = w.d;
+          act = w;
+          cur = {r: w.r, c: w.c};
+          updateGrid();
+          updateCurrent();
+          focusKeyboard();
+        });
+
+        (w.d === 0 ? across : down).appendChild(li);
+        w.li = li;
+      });
+    }
+
+    function wordAt(r, c, direction) {
+      return W.find(w => w.d === direction &&
+        w.cells.some(([rr, cc]) => rr === r && cc === c));
+    }
+
+    function choose(r, c) {
+      const horizontal = wordAt(r, c, 0);
+      const vertical = wordAt(r, c, 1);
+
+      if (horizontal && vertical) {
+        if (act && act.cells.some(([rr, cc]) => rr === r && cc === c)) {
+          dir = dir === 0 ? 1 : 0;
+        } else {
+          dir = horizontal ? 0 : 1;
+        }
+      } else {
+        dir = horizontal ? 0 : 1;
+      }
+
+      act = dir === 0 ? horizontal : vertical;
+      if (!act) act = horizontal || vertical;
+      if (act) dir = act.d;
+
+      cur = {r, c};
+      updateGrid();
+      updateCurrent();
+      focusKeyboard();
+    }
+
+    function focusKeyboard() {
+      $("k").focus({preventScroll: true});
+    }
+
+    function updateCurrent() {
+      if (!act) {
+        $("cur").textContent = "Ketuk kotak untuk mulai.";
+        return;
+      }
+
+      const direction = act.d === 0 ? "Mendatar" : "Menurun";
+      const answer = act.cells.map(([r, c]) => U[r][c] || "＿").join(" ");
+      $("cur").textContent = `${act.n}. ${direction}: ${act.cl} (${act.w.length} huruf) — ${answer}`;
+    }
+
+    function updateGrid() {
+      const activeCells = act ? act.cells : [];
+      const activeSet = new Set(activeCells.map(([r, c]) => `${r},${c}`));
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = E[r] && E[r][c];
+          if (!cell || !L[r][c]) continue;
+
+          cell.classList.toggle("h", activeSet.has(`${r},${c}`));
+          cell.classList.toggle("s", cur.r === r && cur.c === c);
+          cell.classList.remove("x");
+
+          const letter = cell.querySelector("b");
+          if (letter) letter.textContent = U[r][c] || "";
+
+          if (chk && U[r][c] && U[r][c] !== L[r][c]) {
+            cell.classList.add("x");
+          }
+        }
+      }
+
+      W.forEach(w => {
+        if (w.li) w.li.classList.toggle("on", w === act);
+        if (w.li) {
+          const complete = w.cells.every(([r, c]) => U[r][c] === L[r][c]);
+          w.li.classList.toggle("d", complete);
+        }
+      });
+
+      updateStatus();
+    }
+
+    function updateStatus() {
+      const total = W.reduce((sum, w) => sum + w.cells.length, 0);
+      const filled = W.reduce((sum, w) =>
+        sum + w.cells.filter(([r, c]) => U[r][c]).length, 0);
+      const correct = W.reduce((sum, w) =>
+        sum + w.cells.filter(([r, c]) => U[r][c] === L[r][c]).length, 0);
+
+      $("st").textContent =
+        `Terisi: ${filled}/${total} kotak · Benar: ${correct}/${total} huruf`;
+    }
+
+    function moveNext() {
+      if (!act) return;
+      const index = act.cells.findIndex(([r, c]) => r === cur.r && c === cur.c);
+      const next = act.cells[index + 1];
+      if (next) cur = {r: next[0], c: next[1]};
+      updateGrid();
+      updateCurrent();
+    }
+
+    function movePrevious() {
+      if (!act) return;
+      const index = act.cells.findIndex(([r, c]) => r === cur.r && c === cur.c);
+      const previous = act.cells[index - 1];
+      if (previous) cur = {r: previous[0], c: previous[1]};
+      updateGrid();
+      updateCurrent();
+    }
+
+    function enterLetter(letter) {
+      if (!act) {
+        const first = W[0];
+        if (!first) return;
+        act = first;
+        dir = first.d;
+        cur = {r: first.r, c: first.c};
+      }
+
+      U[cur.r][cur.c] = letter.toUpperCase();
+      chk = false;
+      moveNext();
+    }
+
+    function checkAnswers() {
+      chk = true;
+      updateGrid();
+
+      const allFilled = W.every(w =>
+        w.cells.every(([r, c]) => U[r][c]));
+      const allCorrect = W.every(w =>
+        w.cells.every(([r, c]) => U[r][c] === L[r][c]));
+
+      if (allCorrect) {
+        $("cur").textContent = "Hebat! Semua jawaban benar.";
+      } else if (allFilled) {
+        $("cur").textContent = "Masih ada jawaban yang keliru. Kotak merah menunjukkan huruf yang salah.";
+      } else {
+        $("cur").textContent = "Jawaban sudah diperiksa. Lengkapi kotak yang masih kosong dan perbaiki huruf merah.";
+      }
+    }
+
+    function giveHint() {
+      if (!act) {
+        $("cur").textContent = "Pilih salah satu kotak terlebih dahulu.";
+        return;
+      }
+
+      const target = act.cells.find(([r, c]) => U[r][c] !== L[r][c]);
+      if (!target) {
+        $("cur").textContent = "Kata ini sudah terjawab dengan benar.";
+        return;
+      }
+
+      const [r, c] = target;
+      U[r][c] = L[r][c];
+      cur = {r, c};
+      chk = false;
+      updateGrid();
+      updateCurrent();
+      moveNext();
+    }
+
+    function revealAnswers() {
+      U = L.map(row => row.slice());
+      chk = false;
+      updateGrid();
+      updateCurrent();
+      $("cur").textContent = "Semua jawaban sudah ditampilkan.";
+    }
+
+    function newGame() {
+      build();
+      $("cur").textContent = "Permainan baru dimulai. Ketuk kotak untuk menjawab.";
+    }
+
+    $("nb").addEventListener("click", newGame);
+    $("cb").addEventListener("click", checkAnswers);
+    $("hb").addEventListener("click", giveHint);
+    $("rb").addEventListener("click", revealAnswers);
+
+    $("k").addEventListener("keydown", event => {
+      if (event.key === "Backspace" || event.key === "Delete") {
+        event.preventDefault();
+        if (!act) return;
+        U[cur.r][cur.c] = "";
+        chk = false;
+        updateGrid();
+        updateCurrent();
+        return;
+      }
+
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        event.preventDefault();
+        moveNext();
+        return;
+      }
+
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        event.preventDefault();
+        movePrevious();
+        return;
+      }
+
+      if (event.key === " ") {
+        event.preventDefault();
+        if (act) {
+          dir = dir === 0 ? 1 : 0;
+          choose(cur.r, cur.c);
+        }
+        return;
+      }
+
+      if (/^[a-zA-Z]$/.test(event.key)) {
+        event.preventDefault();
+        enterLetter(event.key);
+      }
+    });
+
+    $("k").addEventListener("input", event => {
+      const value = event.target.value.replace(/[^a-z]/gi, "").slice(-1);
+      event.target.value = "";
+      if (value) enterLetter(value);
+    });
+
+    window.addEventListener("resize", fitCells);
+    build();
+  </script>
+<a href="index.html" id="psa-back" style="position:fixed;left:10px;bottom:10px;z-index:99999;background:#00d2be;color:#04201c;font:700 13px system-ui,sans-serif;padding:8px 12px;border-radius:999px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)">&larr; Menu</a>
+</body>
+</html>
